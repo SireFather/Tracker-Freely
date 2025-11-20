@@ -1,0 +1,62 @@
+import React, { useState, useEffect } from "react"; import { View, Text, TouchableOpacity, ScrollView } from "react-native"; import { SafeAreaView } from "react-native-safe-area-context";
+
+export default function App() { const [state, setState] = useState({ month: 1, year: 2025, activeIncome: 4000, monthlyExpenses: 3000, passiveIncome: 0, capital: 5000, assets: [], winConditionAchieved: false, });
+
+const investmentCatalog = [ { id: 1, name: "Index Fund", cost: 5000, returnRate: 0.008, emoji: "📈" }, { id: 2, name: "Rental Property", cost: 50000, returnRate: 0.012, emoji: "🏡" }, { id: 3, name: "Small Business", cost: 20000, returnRate: 0.01, emoji: "🏪" }, { id: 4, name: "High-Yield Savings", cost: 1000, returnRate: 0.002, emoji: "🏦" }, ];
+
+const formatCurrency = (amount) => { return "$" + amount.toLocaleString(); };
+
+const calculatePassiveIncome = (assets) => { return assets.reduce((sum, a) => sum + a.count * a.cost * a.returnRate, 0); };
+
+const buyAsset = (asset) => { if (state.capital < asset.cost) return;
+
+let newAssets = [...state.assets];
+const found = newAssets.find((a) => a.id === asset.id);
+if (found) found.count++;
+else newAssets.push({ ...asset, count: 1 });
+
+const newPassive = Math.round(calculatePassiveIncome(newAssets));
+
+setState({ ...state, capital: state.capital - asset.cost, assets: newAssets, passiveIncome: newPassive });
+};
+
+const nextMonth = () => { if (state.winConditionAchieved) return;
+
+const income = state.activeIncome + state.passiveIncome;
+const cashFlow = income - state.monthlyExpenses;
+let newCapital = state.capital + cashFlow;
+
+let newMonth = state.month + 1;
+let newYear = state.year;
+let newActive = state.activeIncome;
+let newExpenses = state.monthlyExpenses;
+
+if (newMonth > 12) {
+  newMonth = 1;
+  newYear++;
+  newActive = Math.round(newActive * 1.05);
+  newExpenses = Math.round(newExpenses * 1.03);
+}
+
+const win = state.passiveIncome > newExpenses;
+
+setState({
+  ...state,
+  month: newMonth,
+  year: newYear,
+  activeIncome: newActive,
+  monthlyExpenses: newExpenses,
+  capital: newCapital,
+  winConditionAchieved: win,
+});
+};
+
+return ( <SafeAreaView style={{ flex: 1, backgroundColor: "#f7f9fb" }}> <ScrollView contentContainerStyle={{ padding: 20 }}> <View style={{ backgroundColor: "#fff", padding: 20, borderRadius: 16, alignItems: "center" }}> <Text style={{ fontSize: 32, fontWeight: "800" }}>Freedom Tracker <Text style={{ fontSize: 18, color: "gray" }}> Month {state.month}, {state.year}
+
+    <View style={{ marginTop: 20, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+      {[{ label: "Active Income", value: state.activeIncome, color: "#10b981" },
+        { label: "Expenses", value: state.monthlyExpenses, color: "#ef4444" },
+        { label: "Passive Income", value: state.passiveIncome, color: "#3b82f6" },
+        { label: "Capital", value: state.capital, color: "#f59e0b" }].map((item, idx) => (
+        <View key={idx} style={{ width: "48%", backgroundColor: "#fff", padding: 15, borderRadius: 16, marginTop: 10 }}>
+          <Text style={{ fontSize: 14, color
